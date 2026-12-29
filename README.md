@@ -1,5 +1,7 @@
 # Dynamic File Compression Utility
 
+**Live demo:** https://dynamic-file-compression-utility-3zkt.onrender.com
+
 A Python tool that inspects a file, picks a suitable lossless codec (zstd, gzip, bz2, lzma or Brotli)
 and compresses it. It comes with a command line, a Python API and a Streamlit web app.
 
