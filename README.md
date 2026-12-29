@@ -5,7 +5,7 @@
 A Python tool that inspects a file, picks a suitable lossless codec (zstd, gzip, bz2, lzma or Brotli)
 and compresses it. It comes with a command line, a Python API and a Streamlit web app.
 
-## Screenshots
+## Screenshots 
 
 **Upload a file and choose a mode**
 
