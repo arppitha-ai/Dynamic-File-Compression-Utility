@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dfc"
+version = "1.0.0"
+description = "Content-aware lossless file compression with a CLI and Python API"
+requires-python = ">=3.10"
+dependencies = ["zstandard>=0.21", "brotli>=1.1"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+dfc = "dfc.cli:main"
+
+[tool.setuptools]
+packages = ["dfc"]

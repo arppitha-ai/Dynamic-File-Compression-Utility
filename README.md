@@ -1,150 +1,127 @@
 # Dynamic File Compression Utility
 
-## Project Overview
+A Python tool that inspects a file, picks a suitable lossless codec (zstd, gzip, bz2, lzma or Brotli)
+and compresses it. It comes with a command line, a Python API and a Streamlit web app.
 
-Dynamic File Compression Utility is a Data Structures and Algorithms (DSA) project that implements Huffman Coding for lossless file compression and decompression.
+## Screenshots
 
-The project reads a text file, calculates character frequencies, constructs a Huffman Tree using a Min Heap (Priority Queue), generates Huffman Codes, compresses the file into a binary representation, and finally decompresses it back to the original content.
+**Upload a file and choose a mode**
 
----
+![Home screen of the web app](docs/screenshots/home.png)
 
-## Problem Statement
+**Compression result** for a generated sample CSV: 950.6 KB to 264.8 KB (72.1% saved)
 
-Traditional storage methods use a fixed number of bits for each character. This project reduces storage requirements by assigning shorter binary codes to frequently occurring characters and longer codes to less frequent characters.
-
----
-
-## Objectives
-
-* Read input text files
-* Calculate character frequencies
-* Build a Huffman Tree
-* Generate Huffman Codes
-* Compress file content
-* Decompress compressed content
-* Verify integrity of decompressed data
-* Calculate compression ratio
-
----
-
-## DSA Concepts Used
-
-### Hash Map (Dictionary)
-
-Used for frequency counting.
-
-### Min Heap (Priority Queue)
-
-Used for selecting the two minimum frequency nodes efficiently.
-
-### Binary Tree
-
-Used to construct the Huffman Tree.
-
-### Greedy Algorithm
-
-Huffman Coding repeatedly combines the two smallest frequency nodes to create an optimal prefix code.
-
----
-
-## Project Workflow
-
-Input File
-↓
-Frequency Table
-↓
-Min Heap
-↓
-Huffman Tree
-↓
-Huffman Codes
-↓
-Compression
-↓
-Compressed File
-↓
-Decompression
-↓
-Original File Recovery
-
----
-
-## Folder Structure
-
-Dynamic-File-Compression-Utility/
-
-├── input_files/
-
-├── compressed_files/
-
-├── decompressed_files/
-
-├── docs/
-
-├── images/
-
-├── outputs/
-
-├── src/
-
-├── README.md
-
-├── requirements.txt
-
-├── .gitignore
-
-└── main.py
-
----
+![Compression result](docs/screenshots/result.png)
 
 ## Features
 
-* Huffman Coding Compression
-* Huffman Coding Decompression
-* Compression Ratio Calculation
-* File Verification
-* Modular Code Structure
-* DSA-Based Implementation
+- Automatic codec selection from magic bytes, extension, entropy and text ratio
+- Modes: `auto`, `fast`, `balanced`, `max`, `ndjson`
+- Parallel chunked compression (zstd, gzip, bz2, lzma)
+- Folder archiving and optional zstd dictionary training
+- SHA-256 manifest for integrity checks in the CLI and API
+- Already-compressed or random data is stored unchanged
 
----
+## How it works
 
-## Sample Output
-
-Compression Report
-
-Original Bits : 888
-
-Compressed Bits : 455
-
-Compression Saved : 48.76%
-
-Verification
-
-SUCCESS: Original and Decompressed files MATCH
-
----
-
-## How to Run
-
-```bash
-python3 main.py
+```mermaid
+flowchart LR
+    A[File] --> B[Detector] --> C[Strategy] --> D[Compressor] --> E[Output + manifest] --> F[Verifier]
 ```
 
----
+| Input | Choice in auto mode |
+|---|---|
+| Already compressed (PNG, JPEG, ZIP...) or random | store |
+| `.ndjson`, `.jsonl`, `.csv`, `.tsv`, `.json` | zstd 10 |
+| `.html`, `.css`, `.js`, `.svg` under 8 MB | Brotli 9 |
+| Other text and logs | zstd 8 |
+| Low-entropy binary | lzma 6 |
+| Everything else | zstd 6 |
 
-## Learning Outcomes
+## Getting started
 
-* File Handling in Python
-* Hash Maps
-* Priority Queues
-* Binary Trees
-* Huffman Coding
-* Greedy Algorithms
-* Compression Techniques
-* DSA Project Development
+Requires Python 3.10.12+, 3.11.4+ or 3.12+.
 
----
+```bash
+git clone https://github.com/abiya217/dfc-adaptive-compressor.git
+cd dfc-adaptive-compressor
+python3 -m venv venv && source venv/bin/activate
+pip install -e ".[test]"
+```
 
-## Author
+## Web app
 
-Arppitha R A
+```bash
+pip install streamlit
+streamlit run app.py
+```
+
+Then open http://localhost:8501.
+
+## Command line
+
+```bash
+dfc compress data.csv
+dfc verify data.csv.zst
+dfc decompress data.csv.zst -o restored.csv
+dfc compress logs/                  # whole folder
+dfc bench data.csv                  # compare codecs
+dfc train-dict --glob "samples/*.log" -o logs.dict
+```
+
+## Python API
+
+```python
+from dfc import compress, verify
+
+result = compress("data.csv", mode="fast")
+assert verify(result["path"])
+```
+
+## Benchmark
+
+A generated 6.5 MB log file, measured on a single CPU core. Results vary with data and hardware.
+
+| Codec | Level | Compressed / original | Speed (MB/s) |
+|---|---|---|---|
+| zstd | 3 | 0.183 | 110.6 |
+| zstd | 10 | 0.157 | 25.3 |
+| gzip | 6 | 0.157 | 32.6 |
+| bz2 | 9 | 0.099 | 7.7 |
+| Brotli | 9 | 0.154 | 8.6 |
+| lzma | 6 | 0.118 | 1.2 |
+
+## Testing
+
+```bash
+pytest
+```
+
+## Project structure
+
+```
+app.py            Streamlit web app
+dfc/
+  detector.py     file inspection
+  strategy.py     codec and level selection
+  codecs.py       codec wrappers and streaming decompression
+  core.py         compress, decompress, verify
+  dicttrain.py    dictionary training
+  cli.py          command line
+tests/            pytest suite
+```
+
+## Limitations
+
+- The web app restores files without checking the manifest checksum.
+- The web app holds files in memory, so it suits small and medium files.
+- Folder mode needs temporary disk space.
+- Data compressed with a dictionary needs that dictionary to be restored.
+- No encryption, cloud streaming or deduplication yet.
+
+## Web app
+
+    pip install -r requirements.txt
+    streamlit run app.py
+
+The earlier Huffman coding version is on the `huffman-version` branch.

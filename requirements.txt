@@ -1,2 +1,4 @@
-No external libraries required.
-Python Version: 3.12+
+zstandard>=0.21
+brotli>=1.1
+streamlit
+pytest
